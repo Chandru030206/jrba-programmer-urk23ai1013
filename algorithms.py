@@ -80,3 +80,53 @@ def top_k_heaviest(parcels, k):
     heapq.heapify(heap)
     count = min(k, len(heap))
     return [heapq.heappop(heap)[1] for _ in range(count)]
+
+
+# AI-assisted (Gemini) - pending student review
+def build_graph(rows):
+    """Build a bidirectional adjacency dict from (town_a, town_b, km) rows."""
+    graph = {}
+    for town_a, town_b, km in rows:
+        graph.setdefault(town_a, {})[town_b] = km
+        graph.setdefault(town_b, {})[town_a] = km
+    return graph
+
+
+# AI-assisted (Gemini) - pending student review
+def shortest_route(graph, start, end):
+    """Find the shortest route (total_km, path) between start and end using Dijkstra."""
+    if start not in graph:
+        raise ValueError(f"Unknown town: {start}")
+    if end not in graph:
+        raise ValueError(f"Unknown town: {end}")
+    if start == end:
+        return (0, [start])
+
+    distances = {start: 0}
+    previous = {}
+    heap = [(0, start)]
+
+    while heap:
+        current_dist, town = heapq.heappop(heap)
+        if current_dist > distances.get(town, float("inf")):
+            continue
+        if town == end:
+            break
+
+        for neighbour, weight in graph[town].items():
+            new_dist = current_dist + weight
+            if new_dist < distances.get(neighbour, float("inf")):
+                distances[neighbour] = new_dist
+                previous[neighbour] = town
+                heapq.heappush(heap, (new_dist, neighbour))
+
+    if end not in distances:
+        return (None, [])
+
+    path = []
+    node = end
+    while node is not None:
+        path.append(node)
+        node = previous.get(node)
+    path.reverse()
+    return (distances[end], path)

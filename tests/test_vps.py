@@ -84,3 +84,40 @@ def test_top_k_heaviest_pdf_ties_and_bounds():
     assert len(all_ids) == len(parcels)
     assert all_ids[:3] == ["VPS1012", "VPS1003", "VPS1013"]
     assert all_ids[-1] == "VPS1002"
+
+
+def _load_test_graph():
+    import csv
+    with open("data/roads.csv", newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        rows = [(r["from"], r["to"], int(r["km"])) for r in reader]
+    return algorithms.build_graph(rows)
+
+
+def test_build_graph_bidirectional_and_disconnected():
+    graph = algorithms.build_graph([("A", "B", 10), ("C", "D", 5)])
+    assert graph == {"A": {"B": 10}, "B": {"A": 10}, "C": {"D": 5}, "D": {"C": 5}}
+
+
+@pytest.mark.parametrize(
+    "start,end,expected",
+    [
+        ("Tiruchirappalli", "Madurai", (165, ["Tiruchirappalli", "Dindigul", "Madurai"])),
+        ("Tiruchirappalli", "Kumbakonam", (98, ["Tiruchirappalli", "Thanjavur", "Kumbakonam"])),
+        ("Karur", "Kumbakonam", (178, ["Karur", "Tiruchirappalli", "Thanjavur", "Kumbakonam"])),
+        ("Madurai", "Ariyalur", (260, ["Madurai", "Dindigul", "Tiruchirappalli", "Perambalur", "Ariyalur"])),
+        ("Tiruchirappalli", "Rameswaram", (None, [])),
+        ("Madurai", "Madurai", (0, ["Madurai"])),
+    ],
+)
+def test_shortest_route_official_cases(start, end, expected):
+    graph = _load_test_graph()
+    assert algorithms.shortest_route(graph, start, end) == expected
+
+
+def test_shortest_route_unknown_town_raises():
+    graph = _load_test_graph()
+    with pytest.raises(ValueError, match="Unknown town: Trichy"):
+        algorithms.shortest_route(graph, "Trichy", "Madurai")
+    with pytest.raises(ValueError, match="Unknown town: Trichy"):
+        algorithms.shortest_route(graph, "Madurai", "Trichy")
