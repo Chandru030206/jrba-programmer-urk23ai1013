@@ -1,4 +1,5 @@
 # algorithms.py - Core algorithms for Vaigai Parcel Service
+import heapq
 
 
 # AI-assisted (Gemini), checked by me
@@ -54,3 +55,28 @@ def merge_sort(items, key=None):
     left = merge_sort(items[:mid], key=key)
     right = merge_sort(items[mid:], key=key)
     return _merge(left, right, key)
+
+
+# AI-assisted (Gemini) - pending student review
+def find_duplicates(ids):
+    """Return sorted unique IDs that appear more than once in ids."""
+    seen = set()
+    duplicates = set()
+    for item_id in ids:
+        if item_id in seen:
+            duplicates.add(item_id)
+        else:
+            seen.add(item_id)
+    return sorted(duplicates)
+
+
+# AI-assisted (Gemini) - pending student review
+def top_k_heaviest(parcels, k):
+    """Return IDs of the k heaviest parcels ordered by weight desc then ID asc."""
+    if k <= 0 or not parcels:
+        return []
+
+    heap = [(-weight, parcel_id) for parcel_id, weight in parcels]
+    heapq.heapify(heap)
+    count = min(k, len(heap))
+    return [heapq.heappop(heap)[1] for _ in range(count)]
