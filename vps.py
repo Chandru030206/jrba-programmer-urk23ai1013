@@ -9,7 +9,7 @@ import algorithms
 import models
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def _parse_number(text):
     """Parse a numeric string into int when whole-number, otherwise float."""
     value = float(text)
@@ -18,7 +18,7 @@ def _parse_number(text):
     return value
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def load_bookings(path):
     """Load bookings CSV into a Hub and a list of rejected row dictionaries."""
     hub = models.Hub("Tiruchirappalli")
@@ -55,7 +55,7 @@ def load_bookings(path):
     return hub, rejected
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def _cmd_summary(bookings_path):
     """Print booking summary lines for the given CSV path."""
     hub, rejected = load_bookings(bookings_path)
@@ -73,7 +73,7 @@ def _cmd_summary(bookings_path):
     return 0
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def _cmd_export(bookings_path, output_path):
     """Export valid parcels and rejected rows to JSON."""
     hub, rejected = load_bookings(bookings_path)
@@ -91,7 +91,7 @@ def _cmd_export(bookings_path, output_path):
     return 0
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def _cmd_route(origin, destination, roads_path):
     """Find and print the shortest route between two towns."""
     with open(roads_path, newline="", encoding="utf-8") as handle:
