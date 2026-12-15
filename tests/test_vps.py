@@ -402,3 +402,24 @@ def test_add_line_does_not_share_default_list():
     existing = [{"description": "Item 1", "amount": 50}]
     billing.add_line("Item 2", 75, existing)
     assert len(existing) == 2
+
+
+def test_invoice_total_includes_all_lines_and_edges():
+    assert billing.invoice_total([{"amount": 3000}, {"amount": 2500}]) == {
+        "subtotal": 5500,
+        "discount": 275,
+        "gst": 940,
+        "total": 6165,
+    }
+    assert billing.invoice_total([{"amount": 4000}]) == {
+        "subtotal": 4000,
+        "discount": 0,
+        "gst": 720,
+        "total": 4720,
+    }
+    assert billing.invoice_total([]) == {
+        "subtotal": 0,
+        "discount": 0,
+        "gst": 0,
+        "total": 0,
+    }
