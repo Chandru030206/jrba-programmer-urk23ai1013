@@ -370,6 +370,22 @@ def test_cli_dynamic_temporary_bookings_csv(tmp_path, capsys):
     ]
 
 
+def test_load_bookings_multiline_quoted_field_preserves_line_numbers(tmp_path):
+    csv_file = tmp_path / "multiline.csv"
+    csv_file.write_text(
+        'parcel_id,sender,destination,weight_kg,service\n'
+        'VPS2001,"Sri Ganesh\nStores",Madurai,2.5,standard\n'
+        'VPS2002,Bad Row,Karur,99,standard\n'
+        'VPS2003,"Multi\nLine",Salem,40,standard\n'
+        'VPS2004,Next Row,Erode,-1,standard\n',
+        encoding="utf-8",
+    )
+    hub, rejected = vps.load_bookings(str(csv_file))
+    assert len(hub) == 1
+    assert hub.find("VPS2001").sender == "Sri Ganesh\nStores"
+    assert [row["line"] for row in rejected] == [4, 5, 7]
+
+
 def test_round_up_kg_boundaries():
     assert billing.round_up_kg(2.3) == 3
     assert billing.round_up_kg(0.2) == 1

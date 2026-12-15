@@ -26,8 +26,13 @@ def load_bookings(path):
 
     with open(path, newline="", encoding="utf-8") as handle:
         reader = csv.reader(handle)
-        for line_num, row in enumerate(reader, start=1):
-            if line_num == 1:
+        prev_line_num = 0
+        header_seen = False
+        for row in reader:
+            line_num = prev_line_num + 1
+            prev_line_num = reader.line_num
+            if not header_seen:
+                header_seen = True
                 continue
             if not row or all(cell.strip() == "" for cell in row):
                 continue
