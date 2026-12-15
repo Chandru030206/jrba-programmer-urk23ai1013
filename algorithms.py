@@ -21,7 +21,7 @@ def binary_search(sorted_items, target):
     return -1
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def _merge(left, right, key):
     """Merge two sorted lists stably using an optional key function."""
     merged = []
@@ -45,7 +45,7 @@ def _merge(left, right, key):
     return merged
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def merge_sort(items, key=None):
     """Return a new stably sorted list using merge sort and optional key."""
     if len(items) <= 1:
@@ -57,7 +57,7 @@ def merge_sort(items, key=None):
     return _merge(left, right, key)
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def find_duplicates(ids):
     """Return sorted unique IDs that appear more than once in ids."""
     seen = set()
@@ -70,7 +70,7 @@ def find_duplicates(ids):
     return sorted(duplicates)
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def top_k_heaviest(parcels, k):
     """Return IDs of the k heaviest parcels ordered by weight desc then ID asc."""
     if k <= 0 or not parcels:
@@ -82,7 +82,7 @@ def top_k_heaviest(parcels, k):
     return [heapq.heappop(heap)[1] for _ in range(count)]
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def build_graph(rows):
     """Build a bidirectional adjacency dict from (town_a, town_b, km) rows."""
     graph = {}
@@ -92,7 +92,7 @@ def build_graph(rows):
     return graph
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def shortest_route(graph, start, end):
     """Find the shortest route (total_km, path) between start and end using Dijkstra."""
     if start not in graph:
