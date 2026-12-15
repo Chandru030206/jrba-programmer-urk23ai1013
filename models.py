@@ -7,7 +7,7 @@ class InvalidStatusError(Exception):
     """Raised when an invalid parcel status transition is attempted."""
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 class Parcel:
     """Base class for Vaigai Parcel Service parcels."""
 
@@ -78,7 +78,7 @@ class Parcel:
         )
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 class StandardParcel(Parcel):
     """Standard parcel charged Rs 40 base plus Rs 20 per billable kg."""
 
@@ -116,7 +116,7 @@ SERVICE_CLASSES = {
 }
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 def make_parcel(parcel_id, sender, destination, weight_kg, service):
     """Create a parcel subclass instance based on normalized service name."""
     if not isinstance(service, str):
@@ -128,7 +128,7 @@ def make_parcel(parcel_id, sender, destination, weight_kg, service):
     return parcel_cls(parcel_id, sender, destination, weight_kg)
 
 
-# AI-assisted (Gemini) - pending student review
+# AI-assisted (Gemini), checked by me
 class Hub:
     """Parcel hub storing parcels by ID in insertion order."""
 
