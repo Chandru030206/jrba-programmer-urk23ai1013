@@ -8,6 +8,11 @@ def test_binary_search_finds_item():
     assert algorithms.binary_search([3, 8, 15, 21], 15) == 2
 
 
+def test_standard_parcel_charge():
+    p = models.make_parcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5, "standard")
+    assert p.charge() == 100
+
+
 # ---- my own tests below ----
 
 
@@ -216,3 +221,46 @@ def test_parcel_mark_returned_transitions():
     out_for_delivery.advance()
     out_for_delivery.mark_returned()
     assert out_for_delivery.history == ["BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "RETURNED"]
+
+
+def test_make_parcel_normalization_and_unknown_service():
+    p1 = models.make_parcel("VPS1002", "Kaveri Textiles", "Thanjavur", 0.8, "Express")
+    p2 = models.make_parcel("VPS1006", "Thendral Books", "Pudukkottai", 1, " EXPRESS ")
+    p3 = models.make_parcel("VPS1003", "Arul Pharma", "Karur", 12, "fragile")
+    assert isinstance(p1, models.ExpressParcel)
+    assert p1.charge() == 90
+    assert isinstance(p2, models.ExpressParcel)
+    assert isinstance(p3, models.FragileParcel)
+    assert isinstance(p3, models.StandardParcel)
+    assert p3.charge() == 305
+
+    with pytest.raises(ValueError, match="Unknown service: overnight"):
+        models.make_parcel("VPS1009", "Arul Pharma", "Ariyalur", 3, "overnight")
+
+
+def test_hub_operations_revenue_and_iteration():
+    hub = models.Hub("Tiruchirappalli")
+    p1 = models.make_parcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5, "standard")
+    p2 = models.make_parcel("VPS1002", "Kaveri Textiles", "Thanjavur", 0.8, "Express")
+    p3 = models.make_parcel("VPS1003", "Arul Pharma", "Karur", 12, "fragile")
+    p4 = models.make_parcel("VPS1004", "Meenakshi Sweets", "Madurai", 1.5, "standard")
+
+    hub.add(p1)
+    hub.add(p2)
+    hub.add(p3)
+    assert len(hub) == 3
+    assert hub.total_revenue() == 495
+    assert hub.find("VPS9999") is None
+    assert hub.find("VPS1002") is p2
+
+    with pytest.raises(ValueError, match="Duplicate parcel id: VPS1002"):
+        hub.add(models.make_parcel("VPS1002", "Dup", "Madurai", 1, "standard"))
+
+    hub.find("VPS1002").advance()
+    hub.find("VPS1002").mark_returned()
+    assert hub.total_revenue() == 405
+    assert hub.count_by_status() == {"BOOKED": 2, "RETURNED": 1}
+
+    hub.add(p4)
+    assert [p.parcel_id for p in hub] == ["VPS1001", "VPS1002", "VPS1003", "VPS1004"]
+    assert [p.parcel_id for p in hub.parcels_for("Madurai")] == ["VPS1001", "VPS1004"]
