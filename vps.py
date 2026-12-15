@@ -1,5 +1,11 @@
 # vps.py - Command-line tool for Vaigai Parcel Service
+import argparse
 import csv
+import json
+from pathlib import Path
+import sys
+
+import algorithms
 import models
 
 
@@ -42,3 +48,79 @@ def load_bookings(path):
                 rejected.append({"line": line_num, "reason": str(exc)})
 
     return hub, rejected
+
+
+# AI-assisted (Gemini) - pending student review
+def _cmd_summary(bookings_path):
+    """Print booking summary lines for the given CSV path."""
+    hub, rejected = load_bookings(bookings_path)
+    service_counts = {}
+    for parcel in hub:
+        service_counts[parcel.service] = service_counts.get(parcel.service, 0) + 1
+
+    service_parts = ", ".join(
+        f"{service}={service_counts[service]}" for service in sorted(service_counts)
+    )
+    print(f"Valid bookings: {len(hub)}")
+    print(f"Rejected rows: {len(rejected)}")
+    print(f"Total charge: Rs {hub.total_revenue()}")
+    print(f"By service: {service_parts}")
+    return 0
+
+
+# AI-assisted (Gemini) - pending student review
+def _cmd_export(bookings_path, output_path):
+    """Export valid parcels and rejected rows to JSON."""
+    hub, rejected = load_bookings(bookings_path)
+    destination = Path(output_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "valid_count": len(hub),
+        "rejected": rejected,
+        "total_charge": hub.total_revenue(),
+        "parcels": [parcel.to_dict() for parcel in hub],
+    }
+    with open(destination, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2)
+    print(f"Wrote {output_path} ({len(hub)} parcels)")
+    return 0
+
+
+def _build_parser():
+    """Build the CLI argument parser for vps.py."""
+    parser = argparse.ArgumentParser(description="Vaigai Parcel Service CLI")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    summary_parser = subparsers.add_parser("summary", help="Summarize a bookings CSV")
+    summary_parser.add_argument("bookings", help="Path to bookings CSV file")
+
+    export_parser = subparsers.add_parser("export", help="Export bookings to JSON")
+    export_parser.add_argument("bookings", help="Path to bookings CSV file")
+    export_parser.add_argument("output", help="Path to output JSON file")
+
+    return parser
+
+
+def main(argv=None):
+    """Run the VPS CLI and return a process exit code."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    try:
+        if args.command == "summary":
+            return _cmd_summary(args.bookings)
+        if args.command == "export":
+            return _cmd_export(args.bookings, args.output)
+    except FileNotFoundError as exc:
+        missing = exc.filename or getattr(args, "bookings", "")
+        print(f"Error: file not found: {missing}", file=sys.stderr)
+        return 1
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
