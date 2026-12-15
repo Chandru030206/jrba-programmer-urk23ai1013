@@ -368,3 +368,9 @@ def test_cli_dynamic_temporary_bookings_csv(tmp_path, capsys):
         "Total charge: Rs 165",
         "By service: fragile=1, standard=1",
     ]
+
+
+def test_round_up_kg_boundaries():
+    assert billing.round_up_kg(2.3) == 3
+    assert billing.round_up_kg(0.2) == 1
+    assert billing.round_up_kg(4) == 4
