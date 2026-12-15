@@ -12,6 +12,12 @@ class Parcel:
     """Base class for Vaigai Parcel Service parcels."""
 
     service = "parcel"
+    _NEXT_STATUS = {
+        "BOOKED": "IN_TRANSIT",
+        "IN_TRANSIT": "OUT_FOR_DELIVERY",
+        "OUT_FOR_DELIVERY": "DELIVERED",
+    }
+    _RETURNABLE_STATUSES = {"IN_TRANSIT", "OUT_FOR_DELIVERY"}
 
     def __init__(self, parcel_id, sender, destination, weight_kg):
         if not isinstance(parcel_id, str) or not re.fullmatch(r"VPS[0-9]{4}", parcel_id):
@@ -39,6 +45,20 @@ class Parcel:
     def charge(self):
         """Return delivery charge in rupees (implemented by subclasses)."""
         raise NotImplementedError("Subclasses must implement charge()")
+
+    def advance(self):
+        """Advance parcel to the next delivery stage."""
+        if self.status not in self._NEXT_STATUS:
+            raise InvalidStatusError(f"Cannot advance parcel from {self.status}")
+        self.status = self._NEXT_STATUS[self.status]
+        self.history.append(self.status)
+
+    def mark_returned(self):
+        """Mark parcel as RETURNED if in transit or out for delivery."""
+        if self.status not in self._RETURNABLE_STATUSES:
+            raise InvalidStatusError(f"Cannot return parcel from {self.status}")
+        self.status = "RETURNED"
+        self.history.append("RETURNED")
 
     def to_dict(self):
         """Return a serializable dictionary representation of the parcel."""

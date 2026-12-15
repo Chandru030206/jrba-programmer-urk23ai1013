@@ -181,3 +181,38 @@ def test_parcel_subclass_charges_inheritance_and_repr():
         "weight_kg": 2.5,
         "charge": 100,
     }
+
+
+def test_parcel_status_advance_and_history():
+    p = models.StandardParcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5)
+    p.advance()
+    p.advance()
+    p.advance()
+    assert p.status == "DELIVERED"
+    assert p.history == ["BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"]
+    with pytest.raises(models.InvalidStatusError):
+        p.advance()
+    with pytest.raises(models.InvalidStatusError):
+        p.mark_returned()
+
+
+def test_parcel_mark_returned_transitions():
+    booked = models.StandardParcel("VPS1001", "A", "B", 1.0)
+    with pytest.raises(models.InvalidStatusError):
+        booked.mark_returned()
+
+    in_transit = models.ExpressParcel("VPS1002", "A", "B", 0.8)
+    in_transit.advance()
+    in_transit.mark_returned()
+    assert in_transit.status == "RETURNED"
+    assert in_transit.history == ["BOOKED", "IN_TRANSIT", "RETURNED"]
+    with pytest.raises(models.InvalidStatusError):
+        in_transit.advance()
+    with pytest.raises(models.InvalidStatusError):
+        in_transit.mark_returned()
+
+    out_for_delivery = models.FragileParcel("VPS1003", "A", "B", 2.0)
+    out_for_delivery.advance()
+    out_for_delivery.advance()
+    out_for_delivery.mark_returned()
+    assert out_for_delivery.history == ["BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "RETURNED"]
