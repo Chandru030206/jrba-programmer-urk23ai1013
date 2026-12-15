@@ -1,6 +1,7 @@
 import pytest
 
 import algorithms
+import models
 
 
 def test_binary_search_finds_item():
@@ -121,3 +122,40 @@ def test_shortest_route_unknown_town_raises():
         algorithms.shortest_route(graph, "Trichy", "Madurai")
     with pytest.raises(ValueError, match="Unknown town: Trichy"):
         algorithms.shortest_route(graph, "Madurai", "Trichy")
+
+
+@pytest.mark.parametrize(
+    "bad_id",
+    ["VPS12", "VP1010", "VPS12345", "vps1001", "ABC1001", 1001, "VPS100a"],
+)
+def test_parcel_rejects_invalid_ids(bad_id):
+    with pytest.raises(ValueError):
+        models.Parcel(bad_id, "Sri Ganesh Stores", "Madurai", 2.5)
+
+
+@pytest.mark.parametrize(
+    "bad_weight",
+    [0, -2, 30.5, True, False, "5", float("nan"), float("inf"), None],
+)
+def test_parcel_rejects_invalid_weights(bad_weight):
+    with pytest.raises(ValueError):
+        models.Parcel("VPS1001", "Sri Ganesh Stores", "Madurai", bad_weight)
+
+
+@pytest.mark.parametrize("bad_text", ["", "   ", None])
+def test_parcel_rejects_empty_sender_or_destination(bad_text):
+    with pytest.raises(ValueError):
+        models.Parcel("VPS1001", bad_text, "Madurai", 2.0)
+    with pytest.raises(ValueError):
+        models.Parcel("VPS1001", "Sri Ganesh Stores", bad_text, 2.0)
+
+
+def test_parcel_billable_kg_and_initial_state():
+    p = models.Parcel("VPS1001", "  Sri Ganesh Stores ", " Madurai ", 0.4)
+    assert p.sender == "Sri Ganesh Stores"
+    assert p.destination == "Madurai"
+    assert p.billable_kg() == 1
+    assert p.status == "BOOKED"
+    assert p.history == ["BOOKED"]
+    assert models.Parcel("VPS1002", "A", "B", 2.5).billable_kg() == 3
+    assert models.Parcel("VPS1003", "A", "B", 30).billable_kg() == 30
