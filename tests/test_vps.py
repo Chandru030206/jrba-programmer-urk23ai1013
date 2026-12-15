@@ -159,3 +159,25 @@ def test_parcel_billable_kg_and_initial_state():
     assert p.history == ["BOOKED"]
     assert models.Parcel("VPS1002", "A", "B", 2.5).billable_kg() == 3
     assert models.Parcel("VPS1003", "A", "B", 30).billable_kg() == 30
+
+
+def test_parcel_subclass_charges_inheritance_and_repr():
+    std = models.StandardParcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5)
+    exp = models.ExpressParcel("VPS1002", "Kaveri Textiles", "Thanjavur", 0.8)
+    frag = models.FragileParcel("VPS1003", "Arul Pharma", "Karur", 12)
+    max_std = models.StandardParcel("VPS1001", "A", "B", 30)
+
+    assert std.charge() == 100
+    assert exp.charge() == 90
+    assert frag.charge() == 305
+    assert max_std.charge() == 640
+    assert isinstance(frag, models.StandardParcel)
+    assert repr(std) == "StandardParcel('VPS1001', 'Madurai', 2.5 kg, BOOKED)"
+    assert std.to_dict() == {
+        "parcel_id": "VPS1001",
+        "sender": "Sri Ganesh Stores",
+        "destination": "Madurai",
+        "service": "standard",
+        "weight_kg": 2.5,
+        "charge": 100,
+    }

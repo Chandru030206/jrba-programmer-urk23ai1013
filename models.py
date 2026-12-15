@@ -56,3 +56,34 @@ class Parcel:
             f"{self.__class__.__name__}({self.parcel_id!r}, "
             f"{self.destination!r}, {self.weight_kg} kg, {self.status})"
         )
+
+
+# AI-assisted (Gemini) - pending student review
+class StandardParcel(Parcel):
+    """Standard parcel charged Rs 40 base plus Rs 20 per billable kg."""
+
+    service = "standard"
+
+    def charge(self):
+        """Return standard delivery charge in rupees."""
+        return 40 + 20 * self.billable_kg()
+
+
+class ExpressParcel(Parcel):
+    """Express parcel charged Rs 60 base plus Rs 30 per billable kg."""
+
+    service = "express"
+
+    def charge(self):
+        """Return express delivery charge in rupees."""
+        return 60 + 30 * self.billable_kg()
+
+
+class FragileParcel(StandardParcel):
+    """Fragile parcel charged standard rate plus Rs 25 handling."""
+
+    service = "fragile"
+
+    def charge(self):
+        """Return fragile delivery charge using StandardParcel.charge()."""
+        return super().charge() + 25
