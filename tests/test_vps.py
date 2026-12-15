@@ -2,6 +2,7 @@ import pytest
 
 import algorithms
 import models
+import vps
 
 
 def test_binary_search_finds_item():
@@ -11,6 +12,11 @@ def test_binary_search_finds_item():
 def test_standard_parcel_charge():
     p = models.make_parcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5, "standard")
     assert p.charge() == 100
+
+
+def test_summary_command(capsys):
+    assert vps.main(["summary", "data/bookings.csv"]) == 0
+    assert "Valid bookings: 11" in capsys.readouterr().out
 
 
 # ---- my own tests below ----
@@ -264,3 +270,96 @@ def test_hub_operations_revenue_and_iteration():
     hub.add(p4)
     assert [p.parcel_id for p in hub] == ["VPS1001", "VPS1002", "VPS1003", "VPS1004"]
     assert [p.parcel_id for p in hub.parcels_for("Madurai")] == ["VPS1001", "VPS1004"]
+
+
+def test_load_bookings_official_counts_lines_and_trimming():
+    hub, rejected = vps.load_bookings("data/bookings.csv")
+    assert len(hub) == 11
+    assert len(rejected) == 7
+    assert [row["line"] for row in rejected] == [5, 9, 10, 12, 13, 18, 20]
+    assert hub.total_revenue() == 2085
+    assert hub.find("VPS1003").sender == "Arul Pharma"
+    assert hub.find("VPS1011").weight_kg == 9.1
+    assert "Duplicate parcel id: VPS1002" in rejected[1]["reason"]
+    assert "Expected 5 columns" in rejected[-1]["reason"]
+
+
+def test_cli_summary_exact_output(capsys):
+    code = vps.main(["summary", "data/bookings.csv"])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert captured.out.splitlines() == [
+        "Valid bookings: 11",
+        "Rejected rows: 7",
+        "Total charge: Rs 2085",
+        "By service: express=4, fragile=3, standard=4",
+    ]
+
+
+def test_cli_export_creates_dir_and_valid_json(tmp_path, capsys):
+    import json
+
+    out_file = tmp_path / "nested" / "out" / "report.json"
+    code = vps.main(["export", "data/bookings.csv", str(out_file)])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert f"Wrote {out_file} (11 parcels)" in captured.out
+    assert out_file.exists()
+
+    data = json.loads(out_file.read_text(encoding="utf-8"))
+    assert data["valid_count"] == 11
+    assert len(data["rejected"]) == 7
+    assert data["total_charge"] == 2085
+    assert len(data["parcels"]) == 11
+    assert data["parcels"][0] == {
+        "parcel_id": "VPS1001",
+        "sender": "Sri Ganesh Stores",
+        "destination": "Madurai",
+        "service": "standard",
+        "weight_kg": 2.5,
+        "charge": 100,
+    }
+    assert data["parcels"][2]["sender"] == "Arul Pharma"
+
+
+def test_cli_route_found_disconnected_and_custom_roads(tmp_path, capsys):
+    assert vps.main(["route", "Tiruchirappalli", "Madurai"]) == 0
+    assert capsys.readouterr().out.strip() == "Tiruchirappalli -> Dindigul -> Madurai (165 km)"
+
+    assert vps.main(["route", "Tiruchirappalli", "Rameswaram"]) == 0
+    assert capsys.readouterr().out.strip() == "No route from Tiruchirappalli to Rameswaram"
+
+    custom_roads = tmp_path / "custom_roads.csv"
+    custom_roads.write_text("from,to,km\nAlpha,Beta,12\nBeta,Gamma,18\n", encoding="utf-8")
+    assert vps.main(["route", "Alpha", "Gamma", "--roads", str(custom_roads)]) == 0
+    assert capsys.readouterr().out.strip() == "Alpha -> Beta -> Gamma (30 km)"
+
+
+def test_cli_errors_go_to_stderr_with_exit_one(capsys):
+    assert vps.main(["route", "Trichy", "Madurai"]) == 1
+    err_route = capsys.readouterr().err.strip()
+    assert err_route == "Error: Unknown town: Trichy"
+
+    assert vps.main(["summary", "missing.csv"]) == 1
+    err_file = capsys.readouterr().err.strip()
+    assert err_file == "Error: file not found: missing.csv"
+
+
+def test_cli_dynamic_temporary_bookings_csv(tmp_path, capsys):
+    temp_csv = tmp_path / "alt.csv"
+    temp_csv.write_text(
+        "parcel_id,sender,destination,weight_kg,service\n"
+        "\n"
+        "VPS2001, Shop A , Salem , 2 , standard\n"
+        "VPS2002,Shop B,Erode,abc,express\n"
+        "VPS2003,Shop C,Trichy,1,fragile\n",
+        encoding="utf-8",
+    )
+    assert vps.main(["summary", str(temp_csv)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines == [
+        "Valid bookings: 2",
+        "Rejected rows: 1",
+        "Total charge: Rs 165",
+        "By service: fragile=1, standard=1",
+    ]
