@@ -86,6 +86,25 @@ def _cmd_export(bookings_path, output_path):
     return 0
 
 
+# AI-assisted (Gemini) - pending student review
+def _cmd_route(origin, destination, roads_path):
+    """Find and print the shortest route between two towns."""
+    with open(roads_path, newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        rows = [
+            (row["from"].strip(), row["to"].strip(), _parse_number(row["km"].strip()))
+            for row in reader
+        ]
+
+    graph = algorithms.build_graph(rows)
+    total_km, path = algorithms.shortest_route(graph, origin, destination)
+    if total_km is None:
+        print(f"No route from {origin} to {destination}")
+    else:
+        print(f"{' -> '.join(path)} ({total_km} km)")
+    return 0
+
+
 def _build_parser():
     """Build the CLI argument parser for vps.py."""
     parser = argparse.ArgumentParser(description="Vaigai Parcel Service CLI")
@@ -97,6 +116,15 @@ def _build_parser():
     export_parser = subparsers.add_parser("export", help="Export bookings to JSON")
     export_parser.add_argument("bookings", help="Path to bookings CSV file")
     export_parser.add_argument("output", help="Path to output JSON file")
+
+    route_parser = subparsers.add_parser("route", help="Find shortest route between two towns")
+    route_parser.add_argument("origin", help="Starting town name")
+    route_parser.add_argument("destination", help="Destination town name")
+    route_parser.add_argument(
+        "--roads",
+        default="data/roads.csv",
+        help="Path to roads CSV file (default: data/roads.csv)",
+    )
 
     return parser
 
@@ -111,8 +139,10 @@ def main(argv=None):
             return _cmd_summary(args.bookings)
         if args.command == "export":
             return _cmd_export(args.bookings, args.output)
+        if args.command == "route":
+            return _cmd_route(args.origin, args.destination, args.roads)
     except FileNotFoundError as exc:
-        missing = exc.filename or getattr(args, "bookings", "")
+        missing = exc.filename or getattr(args, "bookings", "") or getattr(args, "roads", "")
         print(f"Error: file not found: {missing}", file=sys.stderr)
         return 1
     except ValueError as exc:
